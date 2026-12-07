@@ -55,6 +55,7 @@ export * from './components/inputs/Wrapper';
 export * from './components/inputs/WrapperPopper';
 
 export * from './components/pickers/DatePicker';
+export * from './components/pickers/EmojiPicker';
 export * from './components/pickers/SwatchPicker';
 export * from './components/pickers/TimePicker';
 
