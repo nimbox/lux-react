@@ -1,6 +1,6 @@
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MessageList } from './MessageList';
+import { ScrollingList } from './ScrollingList';
 
 
 // jsdom lays nothing out, so a resize is played by hand: the observer keeps
@@ -34,7 +34,7 @@ function listOf(container: HTMLElement) {
 }
 
 
-describe('MessageList', () => {
+describe('ScrollingList', () => {
 
     beforeEach(() => {
         observed = [];
@@ -47,14 +47,14 @@ describe('MessageList', () => {
     });
 
     it('watches its own box as well as its content', () => {
-        const { container } = render(<MessageList><div>one</div></MessageList>);
+        const { container } = render(<ScrollingList><div>one</div></ScrollingList>);
         const { scroll, content } = listOf(container);
         expect(observed).toContain(scroll);
         expect(observed).toContain(content);
     });
 
     it('goes back to the bottom on a resize while the reader is there', () => {
-        const { container } = render(<MessageList><div>one</div></MessageList>);
+        const { container } = render(<ScrollingList><div>one</div></ScrollingList>);
         const { scroll } = listOf(container);
         scroll.scrollTop = 540;
         act(() => fire());
@@ -62,7 +62,7 @@ describe('MessageList', () => {
     });
 
     it('leaves a reader who scrolled up where they are', () => {
-        const { container } = render(<MessageList><div>one</div></MessageList>);
+        const { container } = render(<ScrollingList><div>one</div></ScrollingList>);
         const { scroll } = listOf(container);
         scroll.scrollTop = 100;
         act(() => { scroll.dispatchEvent(new Event('scroll')); });

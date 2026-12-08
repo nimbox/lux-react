@@ -14,6 +14,7 @@ export * from './components/floating/Popper';
 export * from './components/Loading';
 export * from './components/Modal';
 export * from './components/Postit';
+export * from './components/list/ScrollingList';
 export * from './components/splitter/Splitter';
 export * from './components/Tabs';
 export * from './components/Tag';
