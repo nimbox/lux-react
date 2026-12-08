@@ -37,7 +37,10 @@ export interface MessageListProps {
 //  * re-pin on late layout growth that happens WITHOUT a React render — an image
 //    decoding, a font loading, media metadata arriving — via a `ResizeObserver`.
 //    This is what keeps you at the bottom when a freshly-arrived image finishes
-//    loading and grows the content (see the note on `overflow-anchor` below).
+//    loading and grows the content (see the note on `overflow-anchor` below);
+//  * re-pin when the list's own box changes size — a header arriving above it,
+//    a composer growing below it — which moves the bottom without touching the
+//    content.
 //
 // Reset per conversation by KEYING this component (`key={conversationId}` in the
 // consumer): the remount re-initialises `pinned` and re-pins to the bottom.
@@ -112,13 +115,18 @@ export function MessageList({ className, children, onReachTop }: MessageListProp
 
     }, [children, scrollToBottom, reportTop]);
 
-    // Layout growth WITHOUT a render — an image decoding, a webfont, late media
-    // metadata. The effect above never fires for these, so observe the content
-    // box directly and re-pin while the user is at the bottom.
+    // Layout change WITHOUT a render of this list — an image decoding, a
+    // webfont, late media metadata, which grow the content; a header or a
+    // composer beside the list changing height, which resizes the list's own
+    // box. The effect above never fires for these, so observe both boxes
+    // directly and re-pin while the user is at the bottom. A resize of the
+    // list's box fires no scroll event, so the pin still says where the reader
+    // was before it.
 
     useEffect(() => {
+        const scroll = scrollRef.current;
         const content = contentRef.current;
-        if (!content) {
+        if (!scroll || !content) {
             return;
         }
         const observer = new ResizeObserver(() => {
@@ -126,6 +134,7 @@ export function MessageList({ className, children, onReachTop }: MessageListProp
                 scrollToBottom();
             }
         });
+        observer.observe(scroll);
         observer.observe(content);
         return () => observer.disconnect();
     }, [scrollToBottom]);
