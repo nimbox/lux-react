@@ -25,6 +25,9 @@ export interface HeliumProps {
  * from the viewport width, and with no provider the layout reads a width of
  * zero and stays compact forever.
  *
+ * It is as tall as what the browser shows, its bars taken out, so the page
+ * itself never scrolls and its last line is always in sight.
+ *
  * ```
  * <Helium>
  *   <Header/>
@@ -77,7 +80,7 @@ export function Helium(props: HeliumProps) {
 
     return (
         <HeliumContext.Provider value={{ isCompact, showNavigator, setShowNavigator: handleSetShowNavigator, showMainSide, setShowMainSide }}>
-            <div className="relative h-full min-h-screen flex flex-col">
+            <div className="relative h-dvh flex flex-col">
                 {children}
             </div>
         </HeliumContext.Provider>
