@@ -57,6 +57,16 @@ export const DifferentPlacements: Story = {
 
 };
 
+/** A line break in the text is one in the tooltip. */
+export const SeveralLines: Story = {
+    ...TooltipTemplate,
+    render: () => {
+        return (
+            <div className="inline-block px-3 py-2 border rounded bg-red-100" data-tooltip={'The first line\nand the second'}>Hover over me</div>
+        );
+    }
+};
+
 export const InsideSVG: Story = {
     ...TooltipTemplate,
     render: () => {

@@ -1,9 +1,12 @@
 .tooltip-element {
 
   width: max-content;
-  max-width: 20rem;
+  max-width: 23rem;
 
   padding: 0.125em 0.5em;
+
+  text-align: center;
+  white-space: pre-line;
 
   color: #ffffff;
   background-color: #222222;
