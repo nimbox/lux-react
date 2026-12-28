@@ -73,6 +73,9 @@
     "imageViewer": {
         "alt": "Imagen"
     },
+    "helium": {
+        "resizeSide": "Cambiar el ancho del panel lateral"
+    },
     "splitter": {
         "divider": "Redimensionar paneles"
     },

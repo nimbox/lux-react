@@ -1,10 +1,20 @@
 import { AngleLeftIcon, CrossIcon, HamburgerIcon } from '@nimbox/icons-react';
-import { type MouseEventHandler, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
-import { ShowTransition } from '../../components/transitions/ShowTransition';
+import { type KeyboardEvent, type MouseEventHandler, type PointerEvent, type ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '../../components/utilities/cn';
 import { useViewport } from '../../hooks/useViewport';
+import { PersistentState } from '../../persistent/PersistentState';
 import { HeliumContext } from './HeliumContext';
 
+
+/** Viewport width, in pixels, from which the navigator docks. */
+const NAVIGATOR_DOCKED_WIDTH = 1024;
+
+/** Viewport width, in pixels, from which the side panel docks. */
+const MAIN_SIDE_DOCKED_WIDTH = 1024;
+
+/** How far one arrow keypress moves the edge of the side panel, in pixels. */
+const MAIN_SIDE_KEYBOARD_STEP = 16;
 
 //
 // Helium
@@ -18,10 +28,11 @@ export interface HeliumProps {
 
 /**
  * Application shell with a fixed header, a navigator that docks on a wide
- * viewport and slides in as a drawer on a compact one, and a main area
- * pairing content with an optional side panel.
+ * viewport and slides in as a drawer on a narrower one, and a main area
+ * pairing content with an optional side panel, which docks and drawers the
+ * same way.
  *
- * Requires a `ViewportProvider` above it: the compact breakpoint is measured
+ * Requires a `ViewportProvider` above it: the breakpoints are measured
  * from the viewport width, and with no provider the layout reads a width of
  * zero and stays compact forever.
  *
@@ -48,10 +59,25 @@ export function Helium(props: HeliumProps) {
     // Configuration
 
     const { width } = useViewport();
-    const isCompact = width < 768;
+    const isCompact = width < MAIN_SIDE_DOCKED_WIDTH;
+    const isNavigatorCompact = width < NAVIGATOR_DOCKED_WIDTH;
 
-    const [showNavigator, setShowNavigator] = useState<boolean>(!isCompact);
+    const [showNavigator, setShowNavigator] = useState<boolean>(!isNavigatorCompact);
     const [showMainSide, setShowMainSide] = useState<boolean>(false);
+
+    // The side panel is rendered by the page, often behind a route, so it
+    // announces itself. Counted, because a page may mount its panel before
+    // the previous page's has gone.
+    const [mainSideCount, setMainSideCount] = useState<number>(0);
+    const hasMainSide = mainSideCount > 0;
+
+    // The panel is fixed to the edge, so `Main` makes room for it by width.
+    const [mainSideWidth, setMainSideWidth] = useState<number>(0);
+
+    const registerMainSide = useCallback(() => {
+        setMainSideCount((count) => count + 1);
+        return () => setMainSideCount((count) => count - 1);
+    }, []);
 
     // The navigator docks on a wide viewport and drawers on a compact one.
     // Crossing into compact closes it, so what the user chose for the docked
@@ -61,25 +87,26 @@ export function Helium(props: HeliumProps) {
     const wideNavigatorPreference = useRef<boolean>(true);
 
     const handleSetShowNavigator = (show: boolean) => {
-        if (!isCompact) {
+        if (!isNavigatorCompact) {
             wideNavigatorPreference.current = show;
         }
         setShowNavigator(show);
     };
 
     useEffect(() => {
-        if (isCompact) {
-            setShowNavigator(false);
+        setShowNavigator(isNavigatorCompact ? false : wideNavigatorPreference.current);
+    }, [isNavigatorCompact]);
+
+    useEffect(() => {
+        if (isCompact || !hasMainSide) {
             setShowMainSide(false);
-        } else {
-            setShowNavigator(wideNavigatorPreference.current);
         }
-    }, [isCompact]);
+    }, [isCompact, hasMainSide]);
 
     // Render
 
     return (
-        <HeliumContext.Provider value={{ isCompact, showNavigator, setShowNavigator: handleSetShowNavigator, showMainSide, setShowMainSide }}>
+        <HeliumContext.Provider value={{ isCompact, isNavigatorCompact, showNavigator, setShowNavigator: handleSetShowNavigator, hasMainSide, registerMainSide, mainSideWidth, setMainSideWidth, showMainSide, setShowMainSide }}>
             <div className="relative h-dvh flex flex-col">
                 {children}
             </div>
@@ -127,14 +154,14 @@ export function Header(props: HeaderProps) {
 
     // Configuration
 
-    const { isCompact, showNavigator } = useContext(HeliumContext);
+    const { isCompact, isNavigatorCompact, showNavigator, hasMainSide } = useContext(HeliumContext);
 
     // Render
 
     return (
         <header className={cn(
             'fixed z-20 inset-x-0 top-0 h-16 flex-none',
-            showNavigator ? 'pl-0 md:pl-56' : 'pl-0',
+            showNavigator && !isNavigatorCompact ? 'pl-56' : 'pl-0',
             'flex flex-row justify-between items-stretch',
             'text-content bg-content-fg border-b border-content-border',
             'transition-spacing duration-700 ease-in-out',
@@ -144,7 +171,7 @@ export function Header(props: HeaderProps) {
             <div className={cn('flex-1 h-full', className)}>
                 {children}
             </div>
-            {isCompact && <ToggleMainSide />}
+            {isCompact && hasMainSide && <ToggleMainSide />}
         </header>
     );
 
@@ -206,13 +233,13 @@ export function Navigator(props: NavigatorProps) {
 
     // Configuration
 
-    const { isCompact, showNavigator, setShowNavigator, setShowMainSide } = useContext(HeliumContext);
+    const { isNavigatorCompact, showNavigator, setShowNavigator, setShowMainSide } = useContext(HeliumContext);
 
     // Render
 
     return (
         <div>
-            {showNavigator && isCompact &&
+            {showNavigator && isNavigatorCompact &&
                 <div
                     onClick={() => { setShowNavigator(false); setShowMainSide(false); }}
                     className={
@@ -243,7 +270,7 @@ function NavigatorHeader(props: NavigatorSectionProps) {
 
     // Configuration
 
-    const { isCompact, showNavigator, setShowNavigator } = useContext(HeliumContext);
+    const { isNavigatorCompact, showNavigator, setShowNavigator } = useContext(HeliumContext);
 
     // Render
 
@@ -252,7 +279,7 @@ function NavigatorHeader(props: NavigatorSectionProps) {
             <div className={cn('w-full h-full', className)}>
                 {children}
             </div>
-            {(isCompact && showNavigator) &&
+            {(isNavigatorCompact && showNavigator) &&
                 <Toggle onClick={() => setShowNavigator(false)}>
                     <CrossIcon className="w-8 h-8 stroke-2" />
                 </Toggle>
@@ -317,19 +344,22 @@ export function Main(props: MainProps) {
 
     // Configuration
 
-    const { showNavigator } = useContext(HeliumContext);
+    const { isCompact, isNavigatorCompact, showNavigator, hasMainSide, mainSideWidth } = useContext(HeliumContext);
 
     // Render
 
     return (
         <main
+            style={{ paddingRight: hasMainSide && !isCompact ? mainSideWidth : 0 }}
             className={cn(
                 'h-full min-h-0',
-                showNavigator ? 'pl-0 md:pl-56' : 'pl-0',
+                showNavigator && !isNavigatorCompact ? 'pl-56' : 'pl-0',
                 'pt-16',
                 'grow flex flex-row items-stretch overflow-hidden',
                 'text-content bg-content-bg',
-                'transition-spacing duration-700 ease-in-out'
+                // Only the navigator's side slides. The room for the side panel
+                // is there at once, when it mounts and while it is dragged.
+                'transition-[padding-left] duration-700 ease-in-out'
             )}
         >
             {children}
@@ -356,62 +386,212 @@ function MainContent(props: MainPaneProps) {
 
 }
 
+export interface MainSideProps extends MainPaneProps {
+
+    /** Width the docked panel starts on, in pixels. */
+    defaultWidth?: number;
+
+    /** Let the reader drag the panel's edge while it is docked. */
+    resizable?: boolean;
+
+    /** Narrowest the panel may be dragged to, in pixels. */
+    minimumWidth?: number;
+
+    /** Widest the panel may be dragged to, and the width of the drawer, in pixels. */
+    maximumWidth?: number;
+
+    /** Store the width under this key so it survives a reload. */
+    persistenceKey?: string;
+
+}
+
 /**
- * The detail pane beside `Main.Content`. It docks as a column on a wide
- * viewport and slides in over the content as a drawer on a compact one.
+ * The side panel beside `Main.Content`, the navigator's mirror: it docks at
+ * the right on a wide viewport and slides in over the content as a drawer on a
+ * compact one, where the header shows its toggle for as long as it is mounted.
+ *
+ * The drawer opens at the panel's maximum width, short of a strip of the
+ * content on a viewport too narrow for it. It stays mounted while closed, so it
+ * keeps its scroll and whatever was typed in it.
  */
-function MainSide(props: MainPaneProps) {
+function MainSide(props: MainSideProps) {
 
     // Properties
 
-    const { scroll = true, className, children } = props;
+    const {
+
+        defaultWidth = 320,
+        resizable = false,
+        minimumWidth = 240,
+        maximumWidth = 480,
+        persistenceKey,
+
+        scroll = true,
+        className,
+        children
+
+    } = props;
 
     // Configuration
 
-    const { isCompact, showMainSide, setShowMainSide } = useContext(HeliumContext);
+    const { isCompact, registerMainSide, setMainSideWidth, showMainSide, setShowMainSide } = useContext(HeliumContext);
 
-    const boundedClassName = cn(
-        'min-h-0',
-        scroll ? 'overflow-y-auto' : 'flex flex-col overflow-hidden',
-        className
-    );
+    const clamp = (value: number) => Math.min(maximumWidth, Math.max(minimumWidth, value));
+
+    const [width, setWidth] = useState<number>(() => {
+        if (!resizable || persistenceKey == null) { return defaultWidth; }
+        return clamp(PersistentState.getInstance().get(persistenceKey, defaultWidth));
+    });
+
+    const handleResize = (value: number) => {
+        const next = clamp(value);
+        setWidth(next);
+        if (persistenceKey != null) {
+            PersistentState.getInstance().set(persistenceKey, next);
+        }
+    };
+
+    // Before paint, so the header and the content never show a frame without
+    // knowing about the panel.
+    useLayoutEffect(() => registerMainSide(), [registerMainSide]);
+    useLayoutEffect(() => setMainSideWidth(width), [setMainSideWidth, width]);
+
+    // The drawer may be wider than the docked panel, and changes width only out of
+    // sight: at once when it opens, and after it has left when it closes.
+    const isDrawerOpen = isCompact && showMainSide;
+    const placementClassName = !isCompact
+        ? 'translate-x-0 transition-[translate,visibility] duration-700'
+        : isDrawerOpen
+            ? 'translate-x-0 transition-[translate,visibility] duration-700'
+            : 'translate-x-full invisible transition-[translate,visibility,width] duration-[700ms,700ms,0s] delay-[0s,0s,700ms]';
 
     // Render
 
     return (
-        isCompact ?
-            <div>
-                {showMainSide &&
-                    <div
-                        onClick={() => { setShowMainSide(false); }}
-                        className={
-                            cn(
-                                'fixed z-10 inset-0 bg-gray-800 opacity-50'
-                            )}
+        <>
+            {isDrawerOpen &&
+                <div
+                    onClick={() => { setShowMainSide(false); }}
+                    className="fixed z-10 inset-0 bg-gray-800 opacity-50"
+                />
+            }
+            <div
+                style={{ width: isDrawerOpen ? maximumWidth : width }}
+                className={cn(
+                    'fixed z-10 top-16 bottom-0 right-0 max-w-[calc(100vw-4rem)]',
+                    'flex flex-col bg-content-fg border-l border-content-border',
+                    // Hidden while closed, so nothing in it takes focus.
+                    placementClassName,
+                    'ease-in-out'
+                )}
+            >
+                <div className={cn(
+                    'grow min-h-0',
+                    scroll ? 'overflow-y-auto' : 'flex flex-col overflow-hidden',
+                    className
+                )}>
+                    {children}
+                </div>
+                {resizable && !isCompact &&
+                    <MainSideHandle
+                        width={width}
+                        minimumWidth={minimumWidth}
+                        maximumWidth={maximumWidth}
+                        onResize={handleResize}
+                        onReset={() => handleResize(defaultWidth)}
                     />
                 }
-                <ShowTransition show={showMainSide} className={cn(
-                    'absolute z-10 left-0 right-0 top-16 bottom-0 ml-16',
-                    'bg-content-fg', 'border-l border-content-border',
-                    'transform',
-                    'transition duration-700 ease-in-out transition-transform'
-                )}
-                    mountClassName="translate-x-full"
-                    showClassName="translate-0"
-                >
-                    <div className={cn('h-full', boundedClassName)}>
-                        {children}
-                    </div>
-                </ShowTransition>
             </div>
-            :
-            <div className={cn(
-                'w-1/3', 'max-w-[400px]',
-                'bg-content-fg', 'border-l border-content-border',
-                boundedClassName
-            )}>
-                {children}
-            </div>
+        </>
+    );
+
+}
+
+interface MainSideHandleProps {
+
+    width: number;
+    minimumWidth: number;
+    maximumWidth: number;
+
+    onResize: (width: number) => void;
+    onReset: () => void;
+
+}
+
+/**
+ * The draggable edge of a resizable `Main.Side`. The arrows move it, Home and
+ * End take it to its limits, and a double click puts it back where it started.
+ */
+function MainSideHandle(props: MainSideHandleProps) {
+
+    // Properties
+
+    const { width, minimumWidth, maximumWidth, onResize, onReset } = props;
+
+    // Configuration
+
+    const { t } = useTranslation('lux');
+
+    const dragStart = useRef<{ coordinate: number, width: number } | null>(null);
+    const [isResizing, setIsResizing] = useState<boolean>(false);
+
+    const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        dragStart.current = { coordinate: event.clientX, width };
+        setIsResizing(true);
+    };
+
+    const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+        if (dragStart.current != null) {
+            onResize(dragStart.current.width + dragStart.current.coordinate - event.clientX);
+        }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+
+        const widths: Record<string, number> = {
+            ArrowLeft: width + MAIN_SIDE_KEYBOARD_STEP,
+            ArrowRight: width - MAIN_SIDE_KEYBOARD_STEP,
+            Home: minimumWidth,
+            End: maximumWidth
+        };
+
+        if (event.key in widths) {
+            event.preventDefault();
+            setIsResizing(true);
+            onResize(widths[event.key]);
+        }
+
+    };
+
+    const handleEnd = () => {
+        dragStart.current = null;
+        setIsResizing(false);
+    };
+
+    // Render
+
+    return (
+        <div
+            role="separator"
+            tabIndex={0}
+            aria-orientation="vertical"
+            aria-label={t('helium.resizeSide', { defaultValue: 'Resize side panel' })}
+            aria-valuenow={width}
+            aria-valuemin={minimumWidth}
+            aria-valuemax={maximumWidth}
+            data-resizing={isResizing ? '' : undefined}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onLostPointerCapture={handleEnd}
+            onKeyDown={handleKeyDown}
+            onKeyUp={handleEnd}
+            onBlur={handleEnd}
+            onDoubleClick={onReset}
+            className="group absolute inset-y-0 -left-[4px] w-[8px] cursor-col-resize touch-none select-none outline-none"
+        >
+            <div className="absolute inset-y-0 left-[3px] w-[2px] transition-colors group-hover:bg-primary-500 group-focus-visible:bg-primary-500 group-data-resizing:bg-primary-500" />
+        </div>
     );
 
 }

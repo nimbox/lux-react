@@ -55,7 +55,7 @@ The radius scale (`radius-xs` … `radius-4xl`) is about twice Tailwind's, so a 
 - **Lists** — a list page: title row with the page's actions, filter bar, caption with the count, and a table on bands whose rows open as links. Values are formatted by the application. See the *Lists* section.
 - **Summaries** — the opening of a detail page: strips of equal cells, a label over each value, normal values for the facts that describe the object and large ones for the figures that measure it, and a band that says where and why it failed. See the *Summaries* section.
 - **List-detail** — a collection on the left and one record on the right: a 300px list, a header that names the record, `Tabs` for its parts, every band of the detail inside one 54rem container, forms that save with a sticky bar, and access lists that save at once. See the *List-detail* section.
-- **Application shell** — `Helium`: a fixed 4rem header (`color-content-fg`, bottom border), a 14rem navigator that docks on wide viewports and becomes a drawer under 768px, and a main area with content and an optional side panel.
+- **Application shell** — `Helium`: a fixed 4rem header (`color-content-fg`, bottom border), a 14rem navigator, and a main area with content and an optional side panel. The navigator and the side panel dock on wide viewports and become drawers under 1024px. Docked, the side panel is 320px wide unless told otherwise, and can let the reader resize it; as a drawer it opens at its maximum width, 480px unless told otherwise, and always leaves at least a 4rem strip of the content in sight.
 
 ## Components
 
