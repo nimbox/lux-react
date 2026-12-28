@@ -81,4 +81,5 @@ export * from './persistent/usePersistentState';
 
 export * from './layouts/helium/Helium';
 export * from './layouts/helium/HeliumContext';
+export * from './layouts/explorer/Explorer';
 

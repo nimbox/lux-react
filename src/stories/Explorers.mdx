@@ -1,20 +1,22 @@
 import { Meta, Story } from '@storybook/addon-docs/blocks';
-import * as ListDetailStories from './ListDetail.stories';
+import * as ExplorersStories from './Explorers.stories';
 
-<Meta of={ListDetailStories}/>
+<Meta of={ExplorersStories}/>
 
-# List-detail
+# Explorers
 
-A list-detail page keeps a collection on the left and one of its records on the
+An explorer page keeps a collection on the left and one of its records on the
 right: users, companies, the applications whose access is being granted. The
 list stays in view while the record changes, so moving from one record to the
-next is one click.
+next is one click. `Explorer` lays the two out. With less than 640px for both,
+as on a phone, it shows one at a time: the list, and then the record with a way
+back above it.
 
 The application writes the values, as in *Lists*.
 
 ## The list
 
-The list pane is 300px wide, on `content-bg`, with a `content-border` line on
+The list pane is 320px wide unless told otherwise, on `content-bg`, with a `content-border` line on
 its right. From top to bottom, each part a band:
 
 1. **Title row.** The name of the page and, when records can be created, a
@@ -37,11 +39,11 @@ sits at the top of the list as the selected one.
 
 ### Container
 
-Everything in the detail is read inside one container: a column at most 54rem
-wide, centred, with `px-8`. Every band of the detail uses it for its content
-(the header, the tabs, each tab, the save bar), so their edges fall on the same
-two verticals. The lines between bands still run from edge to edge of the
-pane, as *Bands* states.
+Everything in the detail is read inside one container, `Explorer.Container`: a
+column at most 54rem wide, centred, with `px-8`. Every band of the detail uses
+it for its content (the header, the tabs, each tab, the save bar), so their
+edges fall on the same two verticals. The lines between bands still run from
+edge to edge of the pane, as *Bands* states.
 
 Tables and summary strips are data and take the full width; a form is read in
 a column and takes the container.
@@ -97,8 +99,8 @@ Access saves at once: each "Give access", "Remove" or role change is applied
 when it is made, and a toast confirms it with an undo. A page of access has no
 save bar.
 
-<Story of={ListDetailStories.Detail}/>
+<Story of={ExplorersStories.Detail}/>
 
-<Story of={ListDetailStories.Creating}/>
+<Story of={ExplorersStories.Creating}/>
 
-<Story of={ListDetailStories.Access}/>
+<Story of={ExplorersStories.Access}/>

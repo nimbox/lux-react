@@ -76,6 +76,10 @@
     "helium": {
         "resizeSide": "Resize side panel"
     },
+    "explorer": {
+        "back": "Back",
+        "resizeList": "Resize list"
+    },
     "splitter": {
         "divider": "Resize panes"
     },

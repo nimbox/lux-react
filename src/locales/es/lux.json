@@ -76,6 +76,10 @@
     "helium": {
         "resizeSide": "Cambiar el ancho del panel lateral"
     },
+    "explorer": {
+        "back": "Volver",
+        "resizeList": "Cambiar el ancho de la lista"
+    },
     "splitter": {
         "divider": "Redimensionar paneles"
     },

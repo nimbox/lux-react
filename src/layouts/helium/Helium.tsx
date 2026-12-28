@@ -1,9 +1,10 @@
 import { AngleLeftIcon, CrossIcon, HamburgerIcon } from '@nimbox/icons-react';
-import { type KeyboardEvent, type MouseEventHandler, type PointerEvent, type ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type MouseEventHandler, type ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ResizeHandle } from '../../components/resize/ResizeHandle';
+import { useResizableWidth } from '../../components/resize/useResizableWidth';
 import { cn } from '../../components/utilities/cn';
 import { useViewport } from '../../hooks/useViewport';
-import { PersistentState } from '../../persistent/PersistentState';
 import { HeliumContext } from './HeliumContext';
 
 
@@ -12,9 +13,6 @@ const NAVIGATOR_DOCKED_WIDTH = 1024;
 
 /** Viewport width, in pixels, from which the side panel docks. */
 const MAIN_SIDE_DOCKED_WIDTH = 1024;
-
-/** How far one arrow keypress moves the edge of the side panel, in pixels. */
-const MAIN_SIDE_KEYBOARD_STEP = 16;
 
 //
 // Helium
@@ -436,20 +434,14 @@ function MainSide(props: MainSideProps) {
 
     const { isCompact, registerMainSide, setMainSideWidth, showMainSide, setShowMainSide } = useContext(HeliumContext);
 
-    const clamp = (value: number) => Math.min(maximumWidth, Math.max(minimumWidth, value));
+    const { t } = useTranslation('lux');
 
-    const [width, setWidth] = useState<number>(() => {
-        if (!resizable || persistenceKey == null) { return defaultWidth; }
-        return clamp(PersistentState.getInstance().get(persistenceKey, defaultWidth));
+    const { width, resize, reset } = useResizableWidth({
+        defaultWidth,
+        minimumWidth,
+        maximumWidth,
+        persistenceKey: resizable ? persistenceKey : undefined
     });
-
-    const handleResize = (value: number) => {
-        const next = clamp(value);
-        setWidth(next);
-        if (persistenceKey != null) {
-            PersistentState.getInstance().set(persistenceKey, next);
-        }
-    };
 
     // Before paint, so the header and the content never show a frame without
     // knowing about the panel.
@@ -493,105 +485,18 @@ function MainSide(props: MainSideProps) {
                     {children}
                 </div>
                 {resizable && !isCompact &&
-                    <MainSideHandle
+                    <ResizeHandle
+                        edge="left"
+                        label={t('helium.resizeSide', { defaultValue: 'Resize side panel' })}
                         width={width}
                         minimumWidth={minimumWidth}
                         maximumWidth={maximumWidth}
-                        onResize={handleResize}
-                        onReset={() => handleResize(defaultWidth)}
+                        onResize={resize}
+                        onReset={reset}
                     />
                 }
             </div>
         </>
-    );
-
-}
-
-interface MainSideHandleProps {
-
-    width: number;
-    minimumWidth: number;
-    maximumWidth: number;
-
-    onResize: (width: number) => void;
-    onReset: () => void;
-
-}
-
-/**
- * The draggable edge of a resizable `Main.Side`. The arrows move it, Home and
- * End take it to its limits, and a double click puts it back where it started.
- */
-function MainSideHandle(props: MainSideHandleProps) {
-
-    // Properties
-
-    const { width, minimumWidth, maximumWidth, onResize, onReset } = props;
-
-    // Configuration
-
-    const { t } = useTranslation('lux');
-
-    const dragStart = useRef<{ coordinate: number, width: number } | null>(null);
-    const [isResizing, setIsResizing] = useState<boolean>(false);
-
-    const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-        event.currentTarget.setPointerCapture(event.pointerId);
-        dragStart.current = { coordinate: event.clientX, width };
-        setIsResizing(true);
-    };
-
-    const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
-        if (dragStart.current != null) {
-            onResize(dragStart.current.width + dragStart.current.coordinate - event.clientX);
-        }
-    };
-
-    const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-
-        const widths: Record<string, number> = {
-            ArrowLeft: width + MAIN_SIDE_KEYBOARD_STEP,
-            ArrowRight: width - MAIN_SIDE_KEYBOARD_STEP,
-            Home: minimumWidth,
-            End: maximumWidth
-        };
-
-        if (event.key in widths) {
-            event.preventDefault();
-            setIsResizing(true);
-            onResize(widths[event.key]);
-        }
-
-    };
-
-    const handleEnd = () => {
-        dragStart.current = null;
-        setIsResizing(false);
-    };
-
-    // Render
-
-    return (
-        <div
-            role="separator"
-            tabIndex={0}
-            aria-orientation="vertical"
-            aria-label={t('helium.resizeSide', { defaultValue: 'Resize side panel' })}
-            aria-valuenow={width}
-            aria-valuemin={minimumWidth}
-            aria-valuemax={maximumWidth}
-            data-resizing={isResizing ? '' : undefined}
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onLostPointerCapture={handleEnd}
-            onKeyDown={handleKeyDown}
-            onKeyUp={handleEnd}
-            onBlur={handleEnd}
-            onDoubleClick={onReset}
-            className="group absolute inset-y-0 -left-[4px] w-[8px] cursor-col-resize touch-none select-none outline-none"
-        >
-            <div className="absolute inset-y-0 left-[3px] w-[2px] transition-colors group-hover:bg-primary-500 group-focus-visible:bg-primary-500 group-data-resizing:bg-primary-500" />
-        </div>
     );
 
 }
