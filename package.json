@@ -1,6 +1,6 @@
 {
   "name": "@nimbox/lux-react",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
