@@ -1,5 +1,5 @@
 import { AngleLeftIcon, CrossIcon, HamburgerIcon } from '@nimbox/icons-react';
-import { type MouseEventHandler, type ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type MouseEventHandler, type ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ResizeHandle } from '../../components/resize/ResizeHandle';
 import { useResizableWidth } from '../../components/resize/useResizableWidth';
@@ -68,7 +68,13 @@ export function Helium(props: HeliumProps) {
     const isCompact = width < MAIN_SIDE_DOCKED_WIDTH;
     const isNavigatorCompact = width < NAVIGATOR_DOCKED_WIDTH;
 
-    const [showNavigator, setShowNavigator] = useState<boolean>(!isNavigatorCompact);
+    // Docked, the navigator stays as it was left; as a drawer, it starts closed.
+    const [showDockedNavigator, setShowDockedNavigator] = useState<boolean>(true);
+    const [showDrawerNavigator, setShowDrawerNavigator] = useState<boolean>(false);
+
+    const showNavigator = isNavigatorCompact ? showDrawerNavigator : showDockedNavigator;
+    const setShowNavigator = isNavigatorCompact ? setShowDrawerNavigator : setShowDockedNavigator;
+
     const [showMainSide, setShowMainSide] = useState<boolean>(false);
 
     // The side panel is rendered by the page, often behind a route, so it
@@ -86,22 +92,10 @@ export function Helium(props: HeliumProps) {
         return () => setMainSideCount((count) => count - 1);
     }, []);
 
-    // The navigator docks on a wide viewport and drawers on a compact one.
-    // Crossing into compact closes it, so what the user chose for the docked
-    // state is kept aside and restored on the way back out. Docked open is
-    // the default, so mounting compact must not record a closed preference
-    // the user never expressed.
-    const wideNavigatorPreference = useRef<boolean>(true);
-
-    const handleSetShowNavigator = (show: boolean) => {
-        if (!isNavigatorCompact) {
-            wideNavigatorPreference.current = show;
-        }
-        setShowNavigator(show);
-    };
-
     useEffect(() => {
-        setShowNavigator(isNavigatorCompact ? false : wideNavigatorPreference.current);
+        if (!isNavigatorCompact) {
+            setShowDrawerNavigator(false);
+        }
     }, [isNavigatorCompact]);
 
     useEffect(() => {
@@ -113,7 +107,7 @@ export function Helium(props: HeliumProps) {
     // Render
 
     return (
-        <HeliumContext.Provider value={{ isCompact, isNavigatorCompact, showNavigator, setShowNavigator: handleSetShowNavigator, hasMainSide, registerMainSide, mainSideWidth, setMainSideWidth, showMainSide, setShowMainSide }}>
+        <HeliumContext.Provider value={{ isCompact, isNavigatorCompact, showNavigator, setShowNavigator, hasMainSide, registerMainSide, mainSideWidth, setMainSideWidth, showMainSide, setShowMainSide }}>
             <div className="relative h-dvh flex flex-col">
                 {children}
             </div>
