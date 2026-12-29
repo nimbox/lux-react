@@ -96,14 +96,14 @@ function ListRow({ identity, name, detail, selected, onOpen }: { identity: React
 function Header({ identity, title, context, status }: { identity: ReactNode, title: string, context: string, status?: string }) {
     return (
         <div className="bg-content-fg">
-            <Explorer.Container className="flex items-center gap-5 pt-6 pb-4">
+            <div className="content-column flex items-center gap-5 pt-6 pb-4">
                 {identity}
                 <div className="min-w-0 flex-1">
                     <h1 className="text-2xl font-semibold tracking-tighter">{title}</h1>
                     <div className="text-label">{context}</div>
                 </div>
                 {status && <span className="rounded-full bg-content-border/60 px-2 text-xs font-bold leading-5">{status}</span>}
-            </Explorer.Container>
+            </div>
         </div>
     );
 }
@@ -111,10 +111,10 @@ function Header({ identity, title, context, status }: { identity: ReactNode, tit
 function SaveBar({ children }: { children: ReactNode }) {
     return (
         <div className="sticky bottom-0 border-t border-content-border bg-content-fg">
-            <Explorer.Container className="flex items-center gap-3 py-3">
+            <div className="content-column flex items-center gap-3 py-3">
                 <span className="flex-1 text-sm text-label">Unsaved changes</span>
                 {children}
-            </Explorer.Container>
+            </div>
         </div>
     );
 }
@@ -140,7 +140,7 @@ function Field({ label, value, message }: { label: string, value?: string, messa
 
 function Profile({ creating }: { creating?: boolean }) {
     return (
-        <Explorer.Container className="flex flex-col gap-8 py-6">
+        <div className="content-column flex flex-col gap-8 py-6">
             <Group title="Identity">
                 <Field label="First name" value={creating ? '' : 'Karla'}/>
                 <Field label="Last name" value={creating ? '' : 'Alzuro'}/>
@@ -163,7 +163,7 @@ function Profile({ creating }: { creating?: boolean }) {
                     <Control.Message>A disabled user cannot sign in</Control.Message>
                 </Control>
             </Group>
-        </Explorer.Container>
+        </div>
     );
 }
 
@@ -210,18 +210,18 @@ export const Detail: Story = {
                         <main className="flex min-h-full flex-col">
                             <Header identity={<span className="text-xl"><PersonAvatar initials="KA"/></span>} title="Karla Alzuro" context="@karla · Administrator · kalzuro@nimbox.com" status="Enabled"/>
                             <div className="border-b border-content-border bg-content-fg">
-                                <Explorer.Container>
+                                <div className="content-column">
                                     <Tabs value={tab} setValue={setTab}>
                                         <Tabs.Option value="profile">Profile</Tabs.Option>
                                         <Tabs.Option value="applications">Applications</Tabs.Option>
                                         <Tabs.Option value="password">Password</Tabs.Option>
                                     </Tabs>
-                                </Explorer.Container>
+                                </div>
                             </div>
                             <div className="flex-1">
                                 {tab === 'profile' && <Profile/>}
                                 {tab === 'applications' && (
-                                    <Explorer.Container className="flex flex-col gap-9 py-6">
+                                    <div className="content-column flex flex-col gap-9 py-6">
                                         <div>
                                             <AccessHeading title={`Has access (${Object.keys(has).length})`} note="Member uses the application · Admin also configures it"/>
                                             <div className="border-t border-content-border divide-y divide-content-border">
@@ -246,17 +246,17 @@ export const Detail: Story = {
                                                 ))}
                                             </div>
                                         </div>
-                                    </Explorer.Container>
+                                    </div>
                                 )}
                                 {tab === 'password' && (
-                                    <Explorer.Container className="grid grid-cols-2 gap-6 py-6">
+                                    <div className="content-column grid grid-cols-2 gap-6 py-6">
                                         <div className="flex flex-col gap-5">
                                             <Field label="New password"/>
                                             <Field label="Confirm"/>
                                             <div><Button>Change password</Button></div>
                                         </div>
                                         <div className="text-sm text-label">More than 8 characters, with an uppercase letter, a lowercase letter, a number and a special character.</div>
-                                    </Explorer.Container>
+                                    </div>
                                 )}
                             </div>
                             {tab === 'profile' && (
@@ -332,7 +332,7 @@ export const Access: Story = {
                             <div className="border-b border-content-border">
                                 <Header identity={<Square text="SA" size="size-14"/>} title="sales" context="canexer-application-sales · 2 of 5 users have access"/>
                             </div>
-                            <Explorer.Container className="flex flex-col gap-9 py-6">
+                            <div className="content-column flex flex-col gap-9 py-6">
                                 <div>
                                     <AccessHeading title="Has access (2)" note="Member uses the application · Admin also configures it"/>
                                     <div className="border-t border-content-border divide-y divide-content-border">
@@ -357,7 +357,7 @@ export const Access: Story = {
                                         ))}
                                     </div>
                                 </div>
-                            </Explorer.Container>
+                            </div>
                         </main>
                     </Explorer.Detail>
                 </Explorer>

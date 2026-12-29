@@ -36,8 +36,9 @@ In your CSS entry (e.g. `src/index.css`):
 ```
 
 `elegant.css` defines lux's theme via Tailwind's `@theme` and sets the root
-font-size (the base `rem`). Override anything by adding your own `@theme { … }`
-**after** that import:
+font-size (the base `rem`). It also adds a few utilities, such as
+`content-column`, the centred column a page or a form is read in. Override any
+token by adding your own `@theme { … }` **after** that import:
 
 ```css
 @theme {

@@ -252,6 +252,15 @@ html {
   transition-property: margin, padding;
 }
 
+/* The centred column a page or a form is read in. It goes inside each band, so
+   the band's line and background still cross the whole pane. */
+@utility content-column {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 56rem;
+  padding-inline: 2rem;
+}
+
 @import "./lux.css";
 @import "./control.css";
 @import "./postit.css";

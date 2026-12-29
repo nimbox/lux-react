@@ -37,16 +37,17 @@ sits at the top of the list as the selected one.
 
 ## The detail
 
-### Container
+### Content column
 
-Everything in the detail is read inside one container, `Explorer.Container`: a
-column at most 54rem wide, centred, with `px-8`. Every band of the detail uses
-it for its content (the header, the tabs, each tab, the save bar), so their
+Everything in the detail is read inside one column, the class `content-column`:
+at most 56rem wide, centred, with 2rem at each side. Every band of the detail
+puts its content in it (the header, the tabs, each tab, the save bar), so their
 edges fall on the same two verticals. The lines between bands still run from
-edge to edge of the pane, as *Bands* states.
+edge to edge of the pane, as *Bands* states. A page without a list, such as a
+profile, uses the same class.
 
 Tables and summary strips are data and take the full width; a form is read in
-a column and takes the container.
+a column and takes `content-column`.
 
 ### Header
 
@@ -68,7 +69,7 @@ the same layout as the profile tab.
 
 A tab of fields groups them under short headings (`text-base font-semibold`),
 with no description column and no lines between groups. Fields sit two to a row
-in the container. Each uses `Control`: the label above, the message and the
+in the column. Each uses `Control`: the label above, the message and the
 error below, as `Control` draws them. A value
 that cannot change is plain text, not a disabled field. A set of values, such
 as secondary currencies, is a row of removable chips and one select to add.

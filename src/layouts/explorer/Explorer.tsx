@@ -247,42 +247,8 @@ function ExplorerDetail(props: ExplorerDetailProps) {
 
 
 //
-// Explorer.Container
-//
-
-export interface ExplorerContainerProps {
-
-    className?: string;
-    children?: ReactNode;
-
-}
-
-/**
- * The centred column the content of a detail is read in, at most 54rem wide.
- *
- * Each band of the detail puts its content in one, so their edges line up
- * while the band's own line and background still cross the whole pane.
- *
- * @example
- * ```tsx
- * <div className="border-b border-content-border bg-content-fg">
- *     <Explorer.Container className="py-4">…</Explorer.Container>
- * </div>
- * ```
- */
-function ExplorerContainer({ className, children }: ExplorerContainerProps) {
-    return (
-        <div className={cn('mx-auto w-full max-w-[54rem] px-8', className)}>
-            {children}
-        </div>
-    );
-}
-
-
-//
 // Slots
 //
 
 Explorer.List = ExplorerList;
 Explorer.Detail = ExplorerDetail;
-Explorer.Container = ExplorerContainer;
