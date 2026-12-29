@@ -14,6 +14,14 @@ const NAVIGATOR_DOCKED_WIDTH = 1024;
 /** Viewport width, in pixels, from which the side panel docks. */
 const MAIN_SIDE_DOCKED_WIDTH = 1024;
 
+/** Width of the navigator, in rem: the `w-56` it is drawn with. */
+const NAVIGATOR_WIDTH_REM = 14;
+
+/** Width a docked side panel always leaves the content, in pixels. */
+const MAIN_CONTENT_MINIMUM_WIDTH = 400;
+
+const remToPixels = (rem: number) => rem * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
+
 //
 // Helium
 //
@@ -69,7 +77,8 @@ export function Helium(props: HeliumProps) {
     const [mainSideCount, setMainSideCount] = useState<number>(0);
     const hasMainSide = mainSideCount > 0;
 
-    // The panel is fixed to the edge, so `Main` makes room for it by width.
+    // The panel is fixed to the edge, so `Main` makes room for it by width: the
+    // one chosen for it, which both of them limit to leave the content its own.
     const [mainSideWidth, setMainSideWidth] = useState<number>(0);
 
     const registerMainSide = useCallback(() => {
@@ -348,7 +357,6 @@ export function Main(props: MainProps) {
 
     return (
         <main
-            style={{ paddingRight: hasMainSide && !isCompact ? mainSideWidth : 0 }}
             className={cn(
                 'h-full min-h-0',
                 showNavigator && !isNavigatorCompact ? 'pl-56' : 'pl-0',
@@ -356,11 +364,19 @@ export function Main(props: MainProps) {
                 'grow flex flex-row items-stretch overflow-hidden',
                 'text-content bg-content-bg',
                 // Only the navigator's side slides. The room for the side panel
-                // is there at once, when it mounts and while it is dragged.
+                // is there at once, when it mounts and while it is dragged, and
+                // its limit follows what the navigator leaves.
                 'transition-[padding-left] duration-700 ease-in-out'
             )}
         >
             {children}
+            {hasMainSide && !isCompact &&
+                <div
+                    aria-hidden
+                    style={{ width: mainSideWidth, maxWidth: `calc(100% - ${MAIN_CONTENT_MINIMUM_WIDTH}px)` }}
+                    className="flex-none"
+                />
+            }
         </main>
     );
 
@@ -408,6 +424,9 @@ export interface MainSideProps extends MainPaneProps {
  * the right on a wide viewport and slides in over the content as a drawer on a
  * compact one, where the header shows its toggle for as long as it is mounted.
  *
+ * Docked, it always leaves the content 400px, and is drawn narrower than its
+ * width when the window has no room for both.
+ *
  * The drawer opens at the panel's maximum width, short of a strip of the
  * content on a viewport too narrow for it. It stays mounted while closed, so it
  * keeps its scroll and whatever was typed in it.
@@ -432,30 +451,39 @@ function MainSide(props: MainSideProps) {
 
     // Configuration
 
-    const { isCompact, registerMainSide, setMainSideWidth, showMainSide, setShowMainSide } = useContext(HeliumContext);
+    const { isCompact, isNavigatorCompact, showNavigator, registerMainSide, setMainSideWidth, showMainSide, setShowMainSide } = useContext(HeliumContext);
+    const { width: viewportWidth } = useViewport();
 
     const { t } = useTranslation('lux');
 
-    const { width, resize, reset } = useResizableWidth({
+    const navigatorWidthRem = showNavigator && !isNavigatorCompact ? NAVIGATOR_WIDTH_REM : 0;
+
+    const { width, chosenWidth, resize, reset, ...limits } = useResizableWidth({
         defaultWidth,
         minimumWidth,
         maximumWidth,
+        // The drawer lies over the content, so it takes no room from it.
+        availableWidth: isCompact ? undefined : viewportWidth - remToPixels(navigatorWidthRem) - MAIN_CONTENT_MINIMUM_WIDTH,
         persistenceKey: resizable ? persistenceKey : undefined
     });
 
     // Before paint, so the header and the content never show a frame without
     // knowing about the panel.
     useLayoutEffect(() => registerMainSide(), [registerMainSide]);
-    useLayoutEffect(() => setMainSideWidth(width), [setMainSideWidth, width]);
+    useLayoutEffect(() => setMainSideWidth(chosenWidth), [setMainSideWidth, chosenWidth]);
 
     // The drawer may be wider than the docked panel, and changes width only out of
     // sight: at once when it opens, and after it has left when it closes.
+    //
+    // Docked, only its limit slides, in step with the navigator, so the content
+    // keeps its room all the way. The width itself follows the pointer at once. The
+    // limit is a percentage because a transition on it ignores the window's size.
     const isDrawerOpen = isCompact && showMainSide;
     const placementClassName = !isCompact
-        ? 'translate-x-0 transition-[translate,visibility] duration-700'
+        ? 'translate-x-0 transition-[translate,visibility,max-width] duration-700'
         : isDrawerOpen
             ? 'translate-x-0 transition-[translate,visibility] duration-700'
-            : 'translate-x-full invisible transition-[translate,visibility,width] duration-[700ms,700ms,0s] delay-[0s,0s,700ms]';
+            : 'translate-x-full invisible transition-[translate,visibility,width,max-width] duration-[700ms,700ms,0s,0s] delay-[0s,0s,700ms,700ms]';
 
     // Render
 
@@ -468,7 +496,10 @@ function MainSide(props: MainSideProps) {
                 />
             }
             <div
-                style={{ width: isDrawerOpen ? maximumWidth : width }}
+                style={{
+                    width: isDrawerOpen ? maximumWidth : chosenWidth,
+                    maxWidth: isCompact ? undefined : `calc(100% - ${navigatorWidthRem}rem - ${MAIN_CONTENT_MINIMUM_WIDTH}px)`
+                }}
                 className={cn(
                     'fixed z-10 top-16 bottom-0 right-0 max-w-[calc(100vw-4rem)]',
                     'flex flex-col bg-content-fg border-l border-content-border',
@@ -489,8 +520,8 @@ function MainSide(props: MainSideProps) {
                         edge="left"
                         label={t('helium.resizeSide', { defaultValue: 'Resize side panel' })}
                         width={width}
-                        minimumWidth={minimumWidth}
-                        maximumWidth={maximumWidth}
+                        minimumWidth={limits.minimumWidth}
+                        maximumWidth={limits.maximumWidth}
                         onResize={resize}
                         onReset={reset}
                     />
